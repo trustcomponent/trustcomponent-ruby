@@ -45,7 +45,7 @@ module TrustComponent
       end
     end
 
-    SDK_VERSION = '0.0.1-beta.0'
-    API_VERSION = '0.0.1-beta.0'
+    SDK_VERSION = '0.0.1-beta.1'
+    API_VERSION = '0.0.1-beta.1'
   end
 end
