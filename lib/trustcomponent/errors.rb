@@ -1,0 +1,58 @@
+require 'json'
+
+module TrustComponent
+  # Every error the SDK raises. +status+ is the HTTP status (0 when no response arrived), +code+ the stable reason of the API.
+  class Error < StandardError
+    attr_reader :status, :code, :detail, :retry_after_seconds
+
+    def initialize(message, status: 0, code: nil, detail: nil, retry_after_seconds: nil)
+      super(message)
+      @status = status
+      @code = code
+      @detail = detail
+      @retry_after_seconds = retry_after_seconds
+    end
+
+    def self.of(status, body, retry_after_seconds)
+      problem = begin
+        body.nil? || body.empty? ? {} : JSON.parse(body)
+      rescue JSON::ParserError
+        {}
+      end
+      problem = {} unless problem.is_a?(Hash)
+      code = problem['code'].is_a?(String) ? problem['code'] : nil
+      detail = problem['detail'].is_a?(String) ? problem['detail'] : nil
+      message = "TrustComponent API answered #{status}#{code ? " (#{code})" : ''}#{detail ? ": #{detail}" : ''}"
+      return OperationRetiredError.new("#{message}. Update the TrustComponent SDK.", status: status, code: code, detail: detail) if status == 410 && code == 'operation_retired'
+
+      klass = case status
+              when 400, 422 then InvalidRequestError
+              when 401 then AuthenticationError
+              when 402 then PlanLimitError
+              when 403 then PermissionError
+              when 404 then NotFoundError
+              when 409, 412, 423 then ConflictError
+              when 410 then GoneError
+              when 429 then RateLimitError
+              else status >= 500 ? ServerError : Error
+              end
+      klass.new(message, status: status, code: code, detail: detail, retry_after_seconds: retry_after_seconds)
+    end
+  end
+
+  class InvalidRequestError < Error; end
+  class AuthenticationError < Error; end
+  class PermissionError < Error; end
+  class PlanLimitError < Error; end
+  class NotFoundError < Error; end
+  class ConflictError < Error; end
+  class GoneError < Error; end
+  class RateLimitError < Error; end
+  class ServerError < Error; end
+  # The operation was switched off after its sunset. A newer SDK calls its successor.
+  class OperationRetiredError < Error; end
+  # No response arrived: timeout, DNS, connection refused.
+  class ConnectionError < Error; end
+  # The string is not a token of the TrustCaptcha widget.
+  class VerificationTokenInvalidError < Error; end
+end
