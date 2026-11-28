@@ -31,7 +31,8 @@ module TrustComponent
               when 402 then PlanLimitError
               when 403 then PermissionError
               when 404 then NotFoundError
-              when 409, 412, 423 then ConflictError
+              when 409, 412 then ConflictError
+              when 423 then LockedError
               when 410 then GoneError
               when 429 then RateLimitError
               else status >= 500 ? ServerError : Error
@@ -44,6 +45,7 @@ module TrustComponent
   class AuthenticationError < Error; end
   class PermissionError < Error; end
   class PlanLimitError < Error; end
+  class LockedError < Error; end
   class NotFoundError < Error; end
   class ConflictError < Error; end
   class GoneError < Error; end

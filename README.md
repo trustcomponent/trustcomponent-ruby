@@ -25,17 +25,18 @@ if result.verification_passed
 end
 ```
 
-Create the API key (`ak_…`) in the dashboard under the project's API keys. The key decides which modules the client can use.
+Create the API key (`ak_…`) in the dashboard under the project's API keys, or under the agency's API keys to reach its client projects. The key decides which projects and modules the client can use.
 
 ## Every module
 
 The client is `module → resource → operation`, with the same names in every language:
 
 ```ruby
-tc.analytics.websites.get_websites
-tc.tax_validation.validations.create_validation(TrustComponent::Generated::TaxValidationValidationCreateParams.new(country_code: 'DE', raw_value: 'DE811569869'))
+project_id = tc.platform.projects.get_projects.content.first.id
+tc.analytics.websites.get_websites(project_id)
+tc.tax_validation.validations.create_validation(project_id, TrustComponent::Generated::TaxValidationValidationCreateParams.new(country_code: 'DE', raw_value: 'DE811569869'))
 tc.monitoring.heartbeats.ping_heartbeat(service_id, monitor_id)
-tc.platform.events.get_events
+tc.platform.events.get_events_of_project(project_id)
 ```
 
 The full reference of every operation is at https://docs.trustcomponent.com.
@@ -55,7 +56,7 @@ Every request names the SDK in `User-Agent` and `TrustComponent-Sdk`, together w
 ## Errors
 
 Every error is a `TrustComponent::Error` carrying the HTTP status and the stable `code` of the API:
-`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `PlanLimitError`, `NotFoundError`, `ConflictError`, `GoneError`, `RateLimitError`, `ServerError`, `ConnectionError`, `OperationRetiredError`, `VerificationTokenInvalidError`.
+`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `PlanLimitError`, `LockedError`, `NotFoundError`, `ConflictError`, `GoneError`, `RateLimitError`, `ServerError`, `ConnectionError`, `OperationRetiredError`, `VerificationTokenInvalidError`.
 
 ```ruby
 begin

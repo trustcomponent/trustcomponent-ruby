@@ -38,14 +38,15 @@ module TrustComponent
     end
 
     class PlatformModule
-      attr_reader :events
+      attr_reader :projects, :events
 
       def initialize(api_client)
+        @projects = PlatformProjectsApi.new(api_client)
         @events = PlatformEventsApi.new(api_client)
       end
     end
 
-    SDK_VERSION = '0.0.1-beta.2'
-    API_VERSION = '0.0.1-beta.2'
+    SDK_VERSION = '0.0.1-beta.3'
+    API_VERSION = '0.0.1-beta.3'
   end
 end

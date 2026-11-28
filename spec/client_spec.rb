@@ -29,7 +29,7 @@ RSpec.describe TrustComponent::Client do
   it 'sends key, user agent and metadata and decodes the widget token' do
     result = client(ok).captcha.get_verification_result(token(true))
     expect(result.verification_passed).to be(true)
-    expect(requests[0].url.path).to eq("/captcha/v2/verifications/#{ID}/results")
+    expect(requests[0].url.path).to eq("/captcha/v3/verifications/#{ID}/results")
     expect(requests[0].url.query).to eq('clientFailover=true')
     expect(requests[0].request_headers['Authorization']).to eq('Bearer ak_test')
     expect(requests[0].request_headers['User-Agent']).to start_with('trustcomponent-ruby/')
@@ -56,6 +56,11 @@ RSpec.describe TrustComponent::Client do
   it 'turns problem details into typed errors with the code of the API' do
     expect { client(problem(404, 'validation_result_not_found')).tax_validation.validation_results.get_validation_result(ID) }
       .to raise_error(TrustComponent::NotFoundError) { |e| expect(e.code).to eq('validation_result_not_found') }
+  end
+
+  it 'raises a project locked by TrustComponent as its own error' do
+    expect { client(problem(423, 'project_locked')).tax_validation.validation_results.get_validation_result(ID) }
+      .to raise_error(TrustComponent::LockedError) { |e| expect(e.code).to eq('project_locked') }
   end
 
   it 'treats a client failover rejected by the gateway as a conflict' do
