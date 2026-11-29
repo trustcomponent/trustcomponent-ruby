@@ -22,13 +22,13 @@ module TrustComponent
       problem = {} unless problem.is_a?(Hash)
       code = problem['code'].is_a?(String) ? problem['code'] : nil
       detail = problem['detail'].is_a?(String) ? problem['detail'] : nil
-      message = "TrustComponent API answered #{status}#{code ? " (#{code})" : ''}#{detail ? ": #{detail}" : ''}"
+      message = status == 407 ? 'The proxy answered 407 Proxy Authentication Required: check the proxy credentials' : "TrustComponent API answered #{status}#{code ? " (#{code})" : ''}#{detail ? ": #{detail}" : ''}"
       return OperationRetiredError.new("#{message}. Update the TrustComponent SDK.", status: status, code: code, detail: detail) if status == 410 && code == 'operation_retired'
 
       klass = case status
               when 400, 422 then InvalidRequestError
               when 401 then AuthenticationError
-              when 402 then PlanLimitError
+              when 402 then PaymentRequiredError
               when 403 then PermissionError
               when 404 then NotFoundError
               when 409, 412 then ConflictError
@@ -44,7 +44,7 @@ module TrustComponent
   class InvalidRequestError < Error; end
   class AuthenticationError < Error; end
   class PermissionError < Error; end
-  class PlanLimitError < Error; end
+  class PaymentRequiredError < Error; end
   class LockedError < Error; end
   class NotFoundError < Error; end
   class ConflictError < Error; end

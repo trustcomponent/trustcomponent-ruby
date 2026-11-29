@@ -1,12 +1,12 @@
-# The generated code is declared as `module TrustComponent::Generated`, which needs the outer module first.
+# The API code is declared as `module TrustComponent::Api`, which needs the outer module first.
 module TrustComponent
 end
 
-require 'trustcomponent_generated'
-require 'trustcomponent_generated/modules'
+require 'trustcomponent_api'
+require 'trustcomponent_api/modules'
 
 module TrustComponent
-  VERSION = Generated::SDK_VERSION
+  VERSION = Api::SDK_VERSION
 end
 
 require 'trustcomponent/errors'

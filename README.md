@@ -20,7 +20,7 @@ require 'trustcomponent'
 
 tc = TrustComponent::Client.new('ak_…')
 result = tc.captcha.get_verification_result(params['tc-verification-token'])
-if result.verification_passed
+if result.is_verification_passed
   # …
 end
 ```
@@ -34,8 +34,8 @@ The client is `module → resource → operation`, with the same names in every 
 ```ruby
 project_id = tc.platform.projects.get_projects.content.first.id
 tc.analytics.websites.get_websites(project_id)
-tc.tax_validation.validations.create_validation(project_id, TrustComponent::Generated::TaxValidationValidationCreateParams.new(country_code: 'DE', raw_value: 'DE811569869'))
-tc.monitoring.heartbeats.ping_heartbeat(service_id, monitor_id)
+tc.tax_validation.validations.create_validation(project_id, TrustComponent::Api::TaxValidationValidationCreateParams.new(country_code: 'DE', raw_value: 'DE811569869'))
+tc.monitoring.monitors.ping_heartbeat(monitor_id)
 tc.platform.events.get_events_of_project(project_id)
 ```
 
@@ -51,12 +51,17 @@ Options: `host`, `timeout`, `proxy`, `max_retries`, `deprecation_warnings`, `int
 
 The SDK retries only what the API reserves for retries: `429` with `Retry-After`, `502`, `503`, `504` and a lost
 connection (2 retries by default). When the API marks an operation as deprecated, it logs one warning per operation.
+
+Every write (`POST`, `PUT`, `PATCH`, `DELETE`) carries an `Idempotency-Key`, a new one per call and the same one on each of
+its retries, so a retry after a lost answer never creates or deletes twice; a repeated answer carries
+`Idempotent-Replayed: true`. Pass your own key to make a call idempotent beyond one process, e.g. with your order number:
+`create_validation(project_id, params, header_params: { 'Idempotency-Key' => 'order-4711' })`.
 Every request names the SDK in `User-Agent` and `TrustComponent-Sdk`, together with the integration you set.
 
 ## Errors
 
 Every error is a `TrustComponent::Error` carrying the HTTP status and the stable `code` of the API:
-`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `PlanLimitError`, `LockedError`, `NotFoundError`, `ConflictError`, `GoneError`, `RateLimitError`, `ServerError`, `ConnectionError`, `OperationRetiredError`, `VerificationTokenInvalidError`.
+`InvalidRequestError`, `AuthenticationError`, `PermissionError`, `PaymentRequiredError`, `LockedError`, `NotFoundError`, `ConflictError`, `GoneError`, `RateLimitError`, `ServerError`, `ConnectionError`, `OperationRetiredError`, `VerificationTokenInvalidError`.
 
 ```ruby
 begin
@@ -70,7 +75,7 @@ end
 
 ## Support
 
-The GitHub repository of this SDK is a read-only mirror, generated from the TrustComponent API, so pull requests and
+The GitHub repository of this SDK is a read-only mirror of the released source, so pull requests and
 issues are not processed there. For questions and bug reports, write to mail@trustcomponent.com or contact support
 through https://www.trustcomponent.com.
 

@@ -4,8 +4,8 @@ require 'faraday'
 RSpec.describe TrustComponent::Client do
   ID = 'cc2e2d5e-d1ef-4a7f-a7bd-dec5b37df47a'.freeze
   TS = '2020-01-01T13:30:05.941Z'.freeze
-  RESULT = { captchaId: ID, verificationId: ID, verificationPassed: true, score: 0.3, decisionType: 'STANDARD', decisionAction: 'ALLOW',
-             gatewayFailoverActive: false, riskScoringEnabled: true, minimalDataModeEnabled: false, origin: 'https://example.com', ipAddress: '1.2.3.4',
+  RESULT = { captchaId: ID, verificationId: ID, isVerificationPassed: true, score: 0.3, decisionType: 'STANDARD', decisionAction: 'ALLOW',
+             isGatewayFailoverActive: false, isRiskScoringEnabled: true, isMinimalDataModeEnabled: false, origin: 'https://example.com', ipAddress: '1.2.3.4',
              countryCode: 'DE', deviceFamily: 'Desktop', operatingSystem: 'Linux', browser: 'Firefox', verificationStartedAt: TS, verificationFinishedAt: TS,
              resultExpiresAt: TS, resultFirstFetchedAt: TS, resultLastFetchedAt: TS }.to_json.freeze
 
@@ -28,7 +28,7 @@ RSpec.describe TrustComponent::Client do
 
   it 'sends key, user agent and metadata and decodes the widget token' do
     result = client(ok).captcha.get_verification_result(token(true))
-    expect(result.verification_passed).to be(true)
+    expect(result.is_verification_passed).to be(true)
     expect(requests[0].url.path).to eq("/captcha/v3/verifications/#{ID}/results")
     expect(requests[0].url.query).to eq('clientFailover=true')
     expect(requests[0].request_headers['Authorization']).to eq('Bearer ak_test')
@@ -46,6 +46,27 @@ RSpec.describe TrustComponent::Client do
   it 'retries 503 and 429 with Retry-After, then succeeds' do
     client([503, {}, ''], [429, { 'Retry-After' => '0' }, ''], ok).captcha.verifications.get_result(ID)
     expect(requests.size).to eq(3)
+  end
+
+  it 'sends one idempotency key with every write, the same on every retry, and lets a key of the caller win' do
+    created = [201, { 'Content-Type' => 'application/json' }, { validationRequestId: ID, taxIdentifierId: ID, status: 'PENDING',
+                                                               input: { countryCode: 'DE', rawValue: 'DE123456789', scheme: 'EU_VAT', normalizedValue: 'DE123456789', customerMetadata: {} } }.to_json]
+    keys = []
+    tc = client([503, {}, ''], [502, {}, ''], created, created, created, ok)
+    allow_any_instance_of(TrustComponent::HttpMiddleware).to receive(:sleep)
+    params = TrustComponent::Api::TaxValidationValidationCreateParams.new(country_code: 'DE', raw_value: 'DE123456789')
+    [nil, nil, 'order-4711'].each do |key|
+      before = requests.size
+      tc.tax_validation.validations.create_validation(ID, params, key ? { header_params: { 'Idempotency-Key' => key } } : {})
+      keys.concat(requests[before..].map { |env| env.request_headers['Idempotency-Key'] })
+    end
+    tc.captcha.verifications.get_result(ID)
+    keys << requests.last.request_headers['Idempotency-Key']
+    expect(keys[0]).to match(/\A[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/)
+    expect(keys[0..2]).to eq([keys[0]] * 3)
+    expect(keys[3]).not_to eq(keys[0])
+    expect(keys[4]).to eq('order-4711')
+    expect(keys[5]).to be_nil
   end
 
   it 'treats a 429 without Retry-After as final' do
@@ -74,5 +95,10 @@ RSpec.describe TrustComponent::Client do
     expect(warnings.size).to eq(1)
     expect(warnings[0]).to include('15 Jul 2027')
     expect { tc.platform.events.get_events }.to raise_error(TrustComponent::OperationRetiredError)
+  end
+
+  it 'fails when the client is built with an integration that is not name/version' do
+    expect { described_class.new('ak_test', integration: 'My Plugin') }.to raise_error(ArgumentError, %r{integration must look like name/version})
+    expect { described_class.new('ak_test', integration: 'trustcomponent-wordpress-plugin/1.2.3') }.not_to raise_error
   end
 end

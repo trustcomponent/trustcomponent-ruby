@@ -4,7 +4,7 @@ require 'json'
 module TrustComponent
   VerificationToken = Struct.new(:verification_id, :client_failover)
 
-  class CaptchaModule < Generated::CaptchaModuleBase
+  class CaptchaModule < Api::CaptchaModuleBase
     # Returns the result of the verification behind a widget token, the one call a form handler needs.
     # When the widget could not reach TrustCaptcha (+clientFailover+ in the token), the public gateway decides whether the visitor may pass.
     def get_verification_result(verification_token)

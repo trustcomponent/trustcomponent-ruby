@@ -1,14 +1,17 @@
 require 'faraday'
+require 'securerandom'
 require 'set'
 require 'time'
 
 module TrustComponent
   # The single HTTP path of the SDK: retries what the API reserves for retries (429 with Retry-After, 502/503/504,
   # no response at all), warns once per deprecated operation and turns every other non-2xx answer into a typed
-  # TrustComponent::Error before the generated code sees it.
+  # TrustComponent::Error before the generated code sees it. Every write carries an Idempotency-Key (the caller's or a
+  # new one) that stays the same across the retries, so a retry never acts twice.
   class HttpMiddleware < Faraday::Middleware
     RETRYABLE_STATUS = [502, 503, 504].freeze
     MAX_RETRY_AFTER_SECONDS = 60
+    WRITE_METHODS = %i[post put patch delete].freeze
     UUID = /[0-9a-f]{8}-[0-9a-f-]{27}/i.freeze
     @warned = Set.new
     @lock = Mutex.new
@@ -28,6 +31,9 @@ module TrustComponent
       env.request_headers['Authorization'] = "Bearer #{@options[:api_key]}"
       env.request_headers['User-Agent'] = @options[:user_agent]
       env.request_headers['TrustComponent-Sdk'] = @options[:sdk_header]
+      if WRITE_METHODS.include?(env.method) && env.request_headers['Idempotency-Key'].to_s.empty?
+        env.request_headers['Idempotency-Key'] = SecureRandom.uuid
+      end
       body = env.body
       attempt = 0
       loop do

@@ -12,7 +12,5 @@ Gem::Specification.new do |s|
   s.files       = Dir['lib/**/*.rb'] + ['README.md', 'LICENSE.md'].select { |f| File.exist?(f) }
   s.require_paths = ['lib']
   s.add_runtime_dependency 'faraday', '>= 1.0.1', '< 3.0'
-  s.add_runtime_dependency 'faraday-multipart', '~> 1.0'
-  s.add_runtime_dependency 'marcel', '~> 1.0'
   s.add_development_dependency 'rspec', '~> 3.13'
 end
