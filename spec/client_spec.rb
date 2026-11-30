@@ -95,7 +95,7 @@ RSpec.describe TrustComponent::Client do
     2.times { tc.captcha.verifications.get_result(ID) }
     expect(warnings.size).to eq(1)
     expect(warnings[0]).to include('15 Jul 2027')
-    expect { tc.platform.events.get_events }.to raise_error(TrustComponent::OperationRetiredError)
+    expect { tc.platform.projects.get_projects }.to raise_error(TrustComponent::OperationRetiredError)
   end
 
   it 'fails when the client is built with an integration that is not name/version' do
