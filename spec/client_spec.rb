@@ -1,5 +1,6 @@
 require 'trustcomponent'
 require 'faraday'
+require 'socket'
 
 RSpec.describe TrustComponent::Client do
   ID = 'cc2e2d5e-d1ef-4a7f-a7bd-dec5b37df47a'.freeze
@@ -100,5 +101,40 @@ RSpec.describe TrustComponent::Client do
   it 'fails when the client is built with an integration that is not name/version' do
     expect { described_class.new('ak_test', integration: 'My Plugin') }.to raise_error(ArgumentError, %r{integration must look like name/version})
     expect { described_class.new('ak_test', integration: 'trustcomponent-wordpress-plugin/1.2.3') }.not_to raise_error
+  end
+
+  it 'retries a TLS failure and then raises a connection error with the original as cause' do
+    server = TCPServer.new('127.0.0.1', 0)
+    accepted = 0
+    thread = Thread.new do
+      loop do
+        socket = server.accept
+        accepted += 1
+        socket.readpartial(1024)
+        socket.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
+        socket.close
+      end
+    rescue IOError
+      nil
+    end
+    allow_any_instance_of(TrustComponent::HttpMiddleware).to receive(:sleep)
+    tc = described_class.new('ak_test', host: "https://127.0.0.1:#{server.addr[1]}", max_retries: 1)
+    expect { tc.captcha.verifications.get_result(ID) }.to raise_error(TrustComponent::ConnectionError) { |e| expect(e.cause).to be_a(Faraday::SSLError) }
+    expect(accepted).to eq(2)
+  ensure
+    server&.close
+    thread&.kill
+  end
+
+  it 'raises a connection error for an unreachable host' do
+    port = TCPServer.open('127.0.0.1', 0) { |s| s.addr[1] }
+    tc = described_class.new('ak_test', host: "http://127.0.0.1:#{port}", max_retries: 0)
+    expect { tc.captcha.verifications.get_result(ID) }.to raise_error(TrustComponent::ConnectionError) { |e| expect(e.cause).to be_a(Faraday::ConnectionFailed) }
+  end
+
+  it 'raises an answer that cannot be read as a connection error and does not retry it' do
+    tc = client([200, { 'Content-Type' => 'application/json' }, '<html>proxy login</html>'], ok)
+    expect { tc.captcha.verifications.get_result(ID) }.to raise_error(TrustComponent::ConnectionError) { |e| expect(e.cause).not_to be_nil }
+    expect(requests.size).to eq(1)
   end
 end

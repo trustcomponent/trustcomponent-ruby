@@ -25,7 +25,7 @@ module TrustComponent
       config.use(HttpMiddleware, api_key: api_key.strip, user_agent: "trustcomponent-ruby/#{VERSION}", sdk_header: sdk_header(integration),
                                  max_retries: [max_retries, 0].max, deprecation_warnings: deprecation_warnings, logger: logger)
       config.configure_faraday_connection { |conn| conn.adapter(*Array(faraday_adapter)) } if faraday_adapter
-      api_client = Api::ApiClient.new(config)
+      api_client = SdkApiClient.new(config)
       api_client.default_headers['User-Agent'] = "trustcomponent-ruby/#{VERSION}"
       @captcha = CaptchaModule.new(api_client)
       @analytics = Api::AnalyticsModule.new(api_client)
@@ -40,6 +40,17 @@ module TrustComponent
       metadata = { sdk: 'ruby', version: VERSION, api: Api::API_VERSION, runtime: "ruby/#{RUBY_VERSION}", os: RbConfig::CONFIG['host_os'] }
       metadata[:integration] = integration if integration
       Base64.strict_encode64(JSON.generate(metadata))
+    end
+  end
+
+  # The generated client raises whatever its JSON parser or a model raises on an answer it cannot read.
+  class SdkApiClient < Api::ApiClient
+    def deserialize(response, return_type)
+      super
+    rescue Error
+      raise
+    rescue StandardError => e
+      raise ConnectionError, "TrustComponent API answer could not be read: #{e.message}"
     end
   end
 end

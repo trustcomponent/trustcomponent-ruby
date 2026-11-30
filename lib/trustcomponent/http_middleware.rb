@@ -40,7 +40,7 @@ module TrustComponent
         env.body = body
         response = begin
           @app.call(env)
-        rescue Faraday::ConnectionFailed, Faraday::TimeoutError => e
+        rescue Faraday::ConnectionFailed, Faraday::TimeoutError, Faraday::SSLError => e
           raise ConnectionError.new("TrustComponent API not reachable: #{e.message}") if attempt >= @options[:max_retries]
 
           sleep(backoff(attempt))

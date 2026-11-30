@@ -53,7 +53,8 @@ module TrustComponent
   class ServerError < Error; end
   # The operation was switched off after its sunset. A newer SDK calls its successor.
   class OperationRetiredError < Error; end
-  # No response arrived: timeout, DNS, connection refused.
+  # No usable response arrived: timeout, DNS, connection refused, TLS failure, or an answer that is not one of the API
+  # (e.g. the page of a proxy). The original error is the +cause+.
   class ConnectionError < Error; end
   # The string is not a token of the TrustCaptcha widget.
   class VerificationTokenInvalidError < Error; end
