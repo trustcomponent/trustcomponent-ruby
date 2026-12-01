@@ -7,7 +7,11 @@ Gem::Specification.new do |s|
   s.email       = 'mail@trustcomponent.com'
   s.homepage    = 'https://docs.trustcomponent.com'
   s.license     = 'MIT'
-  s.metadata    = { 'source_code_uri' => 'https://github.com/trustcomponent/trustcomponent-ruby' }
+  s.metadata    = {
+    'source_code_uri' => 'https://github.com/trustcomponent/trustcomponent-ruby',
+    'documentation_uri' => 'https://docs.trustcomponent.com/api/overview/',
+    'changelog_uri' => 'https://docs.trustcomponent.com/api/release-notes/',
+  }
   s.required_ruby_version = '>= 2.7'
   s.files       = Dir['lib/**/*.rb'] + ['README.md', 'LICENSE.md'].select { |f| File.exist?(f) }
   s.require_paths = ['lib']

@@ -39,7 +39,10 @@ tc.monitoring.monitors.ping_heartbeat(monitor_id)
 tc.platform.events.get_events_of_project(project_id)
 ```
 
-The full reference of every operation is at https://docs.trustcomponent.com.
+The full reference of every operation is at https://docs.trustcomponent.com/api/overview/. Guides per module:
+[TrustCaptcha](https://docs.trustcomponent.com/captcha/server/overview/), [TrustAnalytics](https://docs.trustcomponent.com/api/analytics/),
+[TrustMonitoring](https://docs.trustcomponent.com/api/monitoring/), [Trust VAT Checker](https://docs.trustcomponent.com/api/tax-validation/) (`taxValidation` in the client),
+[platform](https://docs.trustcomponent.com/api/platform/). Changes of every release: https://docs.trustcomponent.com/api/release-notes/.
 
 ## Configuration
 
@@ -53,8 +56,9 @@ The SDK retries only what the API reserves for retries: `429` with `Retry-After`
 connection (2 retries by default). When the API marks an operation as deprecated, it logs one warning per operation.
 
 Every write (`POST`, `PUT`, `PATCH`, `DELETE`) carries an `Idempotency-Key`, a new one per call and the same one on each of
-its retries, so a retry after a lost answer never creates or deletes twice; a repeated answer carries
-`Idempotent-Replayed: true`. Pass your own key to make a call idempotent beyond one process, e.g. with your order number:
+its retries. The VAT Checker answers a retried write with the stored first answer (`Idempotent-Replayed: true`), so a retry
+after a lost answer never creates or deletes twice; a server event batch is deduplicated by the id of each event, and a
+repeated heartbeat ping does no harm. Pass your own key to make a call idempotent beyond one process, e.g. with your order number:
 `create_validation(project_id, params, header_params: { 'Idempotency-Key' => 'order-4711' })`.
 Every request names the SDK in `User-Agent` and `TrustComponent-Sdk`, together with the integration you set.
 
@@ -66,9 +70,12 @@ Every error is a `TrustComponent::Error` carrying the HTTP status and the stable
 
 ```ruby
 begin
-  tc.captcha.get_verification_result(token)
-rescue TrustComponent::NotFoundError => e
-  # e.status, e.code
+  result = tc.captcha.get_verification_result(token)
+  # evaluate the result
+rescue TrustComponent::ConnectionError, TrustComponent::ServerError
+  # TrustCaptcha unreachable: apply your failover decision
+rescue TrustComponent::Error => e
+  # not verified: reject (e.status and e.code tell why)
 end
 ```
 
