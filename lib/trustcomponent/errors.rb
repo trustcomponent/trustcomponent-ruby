@@ -1,16 +1,20 @@
 require 'json'
 
 module TrustComponent
-  # Every error the SDK raises. +status+ is the HTTP status (0 when no response arrived), +code+ the stable reason of the API.
+  # Every error the SDK raises. +status+ is the HTTP status (0 when no response arrived), +code+ the stable reason of the API,
+  # +extensions+ the further members of the problem body, e.g. +scanId+ on +409 scan_running+ (keys as in the JSON).
   class Error < StandardError
-    attr_reader :status, :code, :detail, :retry_after_seconds
+    STANDARD_PROBLEM_MEMBERS = %w[type title status detail instance code].freeze
 
-    def initialize(message, status: 0, code: nil, detail: nil, retry_after_seconds: nil)
+    attr_reader :status, :code, :detail, :retry_after_seconds, :extensions
+
+    def initialize(message, status: 0, code: nil, detail: nil, retry_after_seconds: nil, extensions: {})
       super(message)
       @status = status
       @code = code
       @detail = detail
       @retry_after_seconds = retry_after_seconds
+      @extensions = extensions.freeze
     end
 
     def self.of(status, body, retry_after_seconds)
@@ -22,8 +26,9 @@ module TrustComponent
       problem = {} unless problem.is_a?(Hash)
       code = problem['code'].is_a?(String) ? problem['code'] : nil
       detail = problem['detail'].is_a?(String) ? problem['detail'] : nil
+      extensions = problem.reject { |name, _| STANDARD_PROBLEM_MEMBERS.include?(name) }
       message = status == 407 ? 'The proxy answered 407 Proxy Authentication Required: check the proxy credentials' : "TrustComponent API answered #{status}#{code ? " (#{code})" : ''}#{detail ? ": #{detail}" : ''}"
-      return OperationRetiredError.new("#{message}. Update the TrustComponent SDK.", status: status, code: code, detail: detail) if status == 410 && code == 'operation_retired'
+      return OperationRetiredError.new("#{message}. Update the TrustComponent SDK.", status: status, code: code, detail: detail, extensions: extensions) if status == 410 && code == 'operation_retired'
 
       klass = case status
               when 400, 422 then InvalidRequestError
@@ -37,7 +42,7 @@ module TrustComponent
               when 429 then RateLimitError
               else status >= 500 ? ServerError : Error
               end
-      klass.new(message, status: status, code: code, detail: detail, retry_after_seconds: retry_after_seconds)
+      klass.new(message, status: status, code: code, detail: detail, retry_after_seconds: retry_after_seconds, extensions: extensions)
     end
   end
 

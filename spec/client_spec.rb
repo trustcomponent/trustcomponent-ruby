@@ -80,6 +80,12 @@ RSpec.describe TrustComponent::Client do
       .to raise_error(TrustComponent::NotFoundError) { |e| expect(e.code).to eq('validation_result_not_found') }
   end
 
+  it 'keeps the further members of the problem body on the error' do
+    body = { title: 'Conflict', status: 409, code: 'scan_running', detail: 'A scan is running', instance: '/consent/v1/x', scanId: ID }.to_json
+    expect { client([409, { 'Content-Type' => 'application/problem+json' }, body]).tax_validation.validation_results.get_validation_result(ID) }
+      .to raise_error(TrustComponent::ConflictError) { |e| expect([e.code, e.extensions]).to eq(['scan_running', { 'scanId' => ID }]) }
+  end
+
   it 'raises a project locked by TrustComponent as its own error' do
     expect { client(problem(423, 'project_locked')).tax_validation.validation_results.get_validation_result(ID) }
       .to raise_error(TrustComponent::LockedError) { |e| expect(e.code).to eq('project_locked') }
@@ -96,6 +102,13 @@ RSpec.describe TrustComponent::Client do
     expect(warnings.size).to eq(1)
     expect(warnings[0]).to include('15 Jul 2027')
     expect { tc.platform.projects.get_projects }.to raise_error(TrustComponent::OperationRetiredError)
+  end
+
+  it 'reads an enum value this SDK does not know yet as the unknown case' do
+    project = { id: ID, name: 'My company', modules: %w[CAPTCHA SOMETHING_NEW], roles: %w[MEMBER SOMETHING_NEW] }
+    page = client([200, { 'Content-Type' => 'application/json' }, { content: [project], page: 0, pageSize: 25, totalElements: 1 }.to_json]).platform.projects.get_projects
+    expect(page.content[0].modules).to eq([TrustComponent::Api::PlatformProjectModuleEnum::CAPTCHA, TrustComponent::Api::PlatformProjectModuleEnum::UNKNOWN_DEFAULT_OPEN_API])
+    expect(page.content[0].roles).to eq([TrustComponent::Api::PlatformProjectRoleEnum::MEMBER, TrustComponent::Api::PlatformProjectRoleEnum::UNKNOWN_DEFAULT_OPEN_API])
   end
 
   it 'fails when the client is built with an integration that is not name/version' do
@@ -127,8 +140,8 @@ RSpec.describe TrustComponent::Client do
   end
 
   it 'raises a connection error for an unreachable host' do
-    port = TCPServer.open('127.0.0.1', 0) { |s| s.addr[1] }
-    tc = described_class.new('ak_test', host: "http://127.0.0.1:#{port}", max_retries: 0)
+    # No test server is ever given port 1 and an unprivileged process cannot take it, so the connection is always refused.
+    tc = described_class.new('ak_test', host: 'http://127.0.0.1:1', max_retries: 0)
     expect { tc.captcha.verifications.get_result(ID) }.to raise_error(TrustComponent::ConnectionError) { |e| expect(e.cause).to be_a(Faraday::ConnectionFailed) }
   end
 

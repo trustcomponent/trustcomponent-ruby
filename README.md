@@ -1,7 +1,7 @@
 # TrustComponent SDK for Ruby
 
-The official SDK for the TrustComponent API: TrustCaptcha, TrustAnalytics, TrustMonitoring, Trust VAT Checker and the
-platform API, in one package. Developed and hosted in the EU.
+The official SDK for the TrustComponent API: TrustCaptcha, TrustConsent, TrustAnalytics, TrustMonitoring,
+Trust VAT Checker and the platform API, in one package. Developed and hosted in the EU.
 
 Requires Ruby 2.7 or newer (Faraday 1 or 2).
 
@@ -40,9 +40,9 @@ tc.platform.events.get_events_of_project(project_id)
 ```
 
 The full reference of every operation is at https://docs.trustcomponent.com/api/overview/. Guides per module:
-[TrustCaptcha](https://docs.trustcomponent.com/captcha/server/overview/), [TrustAnalytics](https://docs.trustcomponent.com/api/analytics/),
-[TrustMonitoring](https://docs.trustcomponent.com/api/monitoring/), [Trust VAT Checker](https://docs.trustcomponent.com/api/tax-validation/) (`taxValidation` in the client),
-[platform](https://docs.trustcomponent.com/api/platform/). Changes of every release: https://docs.trustcomponent.com/api/release-notes/.
+[TrustCaptcha](https://docs.trustcomponent.com/captcha/server/overview/), [TrustConsent](https://docs.trustcomponent.com/api/consent/),
+[TrustAnalytics](https://docs.trustcomponent.com/api/analytics/), [TrustMonitoring](https://docs.trustcomponent.com/api/monitoring/),
+[Trust VAT Checker](https://docs.trustcomponent.com/api/tax-validation/) (`taxValidation` in the client), [platform](https://docs.trustcomponent.com/api/platform/). Changes of every release: https://docs.trustcomponent.com/api/release-notes/.
 
 ## Configuration
 
@@ -64,7 +64,7 @@ Every request names the SDK in `User-Agent` and `TrustComponent-Sdk`, together w
 
 ## Errors
 
-Every error is a `TrustComponent::Error` carrying the HTTP status and the stable `code` of the API:
+Every error is a `TrustComponent::Error` carrying the HTTP status and the stable `code` of the API; `extensions` holds the further members of the problem body, such as `'scanId'` on `409 scan_running`:
 `InvalidRequestError`, `AuthenticationError`, `PermissionError`, `PaymentRequiredError`, `LockedError`, `NotFoundError`, `ConflictError`, `GoneError`, `RateLimitError`, `ServerError`, `ConnectionError`, `OperationRetiredError`, `VerificationTokenInvalidError`.
 `ConnectionError` means no usable answer arrived (timeout, DNS, connection refused, TLS failure, or an answer that is not one of the API, e.g. the page of a proxy); the original error is its `cause`.
 

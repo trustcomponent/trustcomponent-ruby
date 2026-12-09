@@ -7,7 +7,7 @@ module TrustComponent
   # Entry point of the SDK. <tt>TrustComponent::Client.new('ak_…')</tt> is all most integrations need; keyword
   # arguments change host, timeout, proxy, retries and the rest.
   class Client
-    attr_reader :captcha, :analytics, :monitoring, :tax_validation, :platform
+    attr_reader :captcha, :consent, :analytics, :monitoring, :tax_validation, :platform
 
     def initialize(api_key, host: 'https://api.trustcomponent.com', timeout: 30, proxy: nil, max_retries: 2, deprecation_warnings: true,
                    integration: nil, logger: ->(message) { Logger.new($stderr).warn(message) }, faraday_adapter: nil)
@@ -28,6 +28,7 @@ module TrustComponent
       api_client = SdkApiClient.new(config)
       api_client.default_headers['User-Agent'] = "trustcomponent-ruby/#{VERSION}"
       @captcha = CaptchaModule.new(api_client)
+      @consent = Api::ConsentModule.new(api_client)
       @analytics = Api::AnalyticsModule.new(api_client)
       @monitoring = Api::MonitoringModule.new(api_client)
       @tax_validation = Api::TaxValidationModule.new(api_client)

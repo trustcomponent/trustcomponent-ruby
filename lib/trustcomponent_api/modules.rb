@@ -9,6 +9,15 @@ module TrustComponent
       end
     end
 
+    class ConsentModule
+      attr_reader :banners, :scans
+
+      def initialize(api_client)
+        @banners = ConsentBannersApi.new(api_client)
+        @scans = ConsentScansApi.new(api_client)
+      end
+    end
+
     class AnalyticsModule
       attr_reader :server_events, :websites
 
@@ -45,7 +54,7 @@ module TrustComponent
       end
     end
 
-    SDK_VERSION = '1.0.1'
-    API_VERSION = '1.0.1'
+    SDK_VERSION = '1.1.0-beta.0'
+    API_VERSION = '1.1.0-beta.0'
   end
 end

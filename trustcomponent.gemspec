@@ -2,7 +2,7 @@ Gem::Specification.new do |s|
   s.name        = 'trustcomponent'
   s.version     = (ENV['TC_VERSION'] || '0.0.0.dev').sub(/\Av/, '').sub(/-(alpha|beta|rc|dev)\.(\d+)\z/, '.\1.\2')
   s.summary     = 'Official TrustComponent SDK for Ruby'
-  s.description = 'TrustCaptcha, TrustAnalytics, TrustMonitoring, Trust VAT Checker and the platform API.'
+  s.description = 'TrustCaptcha, TrustConsent, TrustAnalytics, TrustMonitoring, Trust VAT Checker and the platform API.'
   s.authors     = ['Trustcaptcha GmbH']
   s.email       = 'mail@trustcomponent.com'
   s.homepage    = 'https://docs.trustcomponent.com'
